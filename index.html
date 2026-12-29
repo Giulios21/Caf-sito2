@@ -4,6 +4,108 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="google-site-verification" content="q4R4Lb2jD98YFrNhefn_f_hkraUQ3KRUeMuyzzvKjBQ" />
+<script>
+  // Google Analytics 4 viene caricato solo dopo il consenso dell'utente.
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied'
+  });
+
+  window.cafAnalytics = (function () {
+    var measurementId = 'G-88D5QXLLTW';
+    var storageKey = 'caf_cookie_consent_v1';
+    var maxAgeMs = 180 * 24 * 60 * 60 * 1000;
+    var loaded = false;
+
+    function readChoice() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        if (!saved || !saved.choice || !saved.timestamp) return null;
+        if (Date.now() - saved.timestamp > maxAgeMs) return null;
+        return saved.choice;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveChoice(choice) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          choice: choice,
+          timestamp: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function load() {
+      if (loaded) return;
+      loaded = true;
+      gtag('consent', 'update', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'granted'
+      });
+      var script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+      document.head.appendChild(script);
+      gtag('js', new Date());
+      gtag('config', measurementId, {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false
+      });
+    }
+
+    function deleteAnalyticsCookies() {
+      document.cookie.split(';').forEach(function (cookie) {
+        var name = cookie.split('=')[0].trim();
+        if (name === '_ga' || name.indexOf('_ga_') === 0) {
+          var expires = '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+          document.cookie = name + expires;
+          document.cookie = name + expires + '; domain=' + location.hostname;
+          document.cookie = name + expires + '; domain=.' + location.hostname;
+        }
+      });
+    }
+
+    function setChoice(choice) {
+      saveChoice(choice);
+      if (choice === 'accepted') {
+        load();
+      } else {
+        gtag('consent', 'update', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: 'denied'
+        });
+        deleteAnalyticsCookies();
+      }
+    }
+
+    function track(eventName, params) {
+      if (readChoice() !== 'accepted') return;
+      load();
+      gtag('event', eventName, params || {});
+    }
+
+    return {
+      readChoice: readChoice,
+      setChoice: setChoice,
+      load: load,
+      track: track
+    };
+  })();
+
+  if (window.cafAnalytics.readChoice() === 'accepted') {
+    window.cafAnalytics.load();
+  }
+</script>
 <meta name="theme-color" content="#0F1E36" />
 <meta name="description" content="CAF CGN SpA dei Professionisti a Nardò (LE): 730, ISEE, successioni, pensioni, NASpI e revisione gratuita delle bollette luce e gas. Via Principi di Savoia 63." />
 <title>CAF CGN SpA dei Professionisti | CAF e Patronato a Nardò (LE)</title>
@@ -563,10 +665,26 @@ tailwind.config = {
     </div>
     <div class="mt-12 pt-7 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
       <p class="text-xs text-slate-500">© <span id="year"></span> CAF CGN SpA dei Professionisti · Nardò (LE)</p>
-      <p class="text-xs text-slate-500">P.IVA 04455200750</p>
+      <p class="text-xs text-slate-500">P.IVA 04455200750 · <button id="cookie-preferences" type="button" class="underline underline-offset-2 hover:text-emerald-300 transition-colors">Preferenze cookie</button></p>
     </div>
   </div>
 </footer>
+
+<!-- ===================== CONSENSO COOKIE ===================== -->
+<div id="cookie-banner" class="hidden fixed inset-x-4 bottom-4 z-[60] sm:left-6 sm:right-auto sm:bottom-6 sm:max-w-md rounded-3xl bg-[#0F1E36] text-white shadow-2xl border border-white/15 p-6" role="dialog" aria-live="polite" aria-label="Preferenze cookie">
+  <h2 class="font-serif text-xl font-bold">Misuriamo le visite, solo se vuoi</h2>
+  <p class="mt-2 text-sm leading-relaxed text-slate-200">
+    Con il tuo consenso usiamo Google Analytics per capire in forma statistica quante persone visitano il sito e da dove arrivano. Se rifiuti, il sito funziona allo stesso modo e Analytics non viene caricato.
+  </p>
+  <div id="cookie-details" class="hidden mt-3 text-xs leading-relaxed text-slate-300">
+    <p>Google Analytics 4, fornito da Google, può installare i cookie <span class="font-mono">_ga</span> e <span class="font-mono">_ga_*</span> per distinguere le visite e produrre statistiche aggregate. Non usiamo questi dati per pubblicità personalizzata. La tua scelta viene ricordata su questo dispositivo per sei mesi e puoi cambiarla in qualsiasi momento dal link “Preferenze cookie” in fondo alla pagina.</p>
+  </div>
+  <div class="mt-5 grid grid-cols-2 gap-3">
+    <button id="cookie-reject" type="button" class="rounded-full border border-white/40 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10">Rifiuta</button>
+    <button id="cookie-accept" type="button" class="rounded-full bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-400">Accetta</button>
+  </div>
+  <button id="cookie-details-toggle" type="button" class="mt-3 text-xs font-semibold text-emerald-300 underline underline-offset-2 hover:text-emerald-200" aria-expanded="false">Dettagli</button>
+</div>
 
 <!-- ===================== WHATSAPP FLOTTANTE ===================== -->
 <a href="https://wa.me/393279720096?text=Buongiorno%2C%20vorrei%20informazioni%20sui%20servizi%20del%20CAF%20CGN%20di%20Nard%C3%B2." target="_blank" rel="noopener noreferrer" aria-label="Contattaci su WhatsApp" class="whatsapp-pulse fixed bottom-5 right-5 z-50 flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white shadow-2xl transition-transform duration-300 hover:scale-110">
@@ -731,9 +849,60 @@ document.getElementById('contact-form').addEventListener('submit', (e) => {
   if (email) text += ` Email: ${email}.`;
   text += ` Vorrei un appuntamento per: ${servizio}.`;
   if (msg) text += ` ${msg}`;
+  window.cafAnalytics.track('generate_lead', {
+    contact_method: 'whatsapp_form'
+  });
   window.open('https://wa.me/393279720096?text=' + encodeURIComponent(text), '_blank');
   document.getElementById('form-success').classList.remove('hidden');
 });
+
+// Banner cookie e tracciamento dei contatti (solo dopo consenso)
+(function () {
+  var banner = document.getElementById('cookie-banner');
+  var details = document.getElementById('cookie-details');
+  var detailsToggle = document.getElementById('cookie-details-toggle');
+
+  function showBanner() {
+    banner.classList.remove('hidden');
+  }
+
+  function hideBanner() {
+    banner.classList.add('hidden');
+  }
+
+  if (!window.cafAnalytics.readChoice()) {
+    showBanner();
+  }
+
+  document.getElementById('cookie-accept').addEventListener('click', function () {
+    window.cafAnalytics.setChoice('accepted');
+    hideBanner();
+  });
+
+  document.getElementById('cookie-reject').addEventListener('click', function () {
+    window.cafAnalytics.setChoice('rejected');
+    hideBanner();
+  });
+
+  detailsToggle.addEventListener('click', function () {
+    var isHidden = details.classList.toggle('hidden');
+    detailsToggle.setAttribute('aria-expanded', String(!isHidden));
+    detailsToggle.textContent = isHidden ? 'Dettagli' : 'Nascondi dettagli';
+  });
+
+  document.getElementById('cookie-preferences').addEventListener('click', showBanner);
+
+  document.querySelectorAll('a[href^="https://wa.me/"], a[href^="tel:"]').forEach(function (link) {
+    link.addEventListener('click', function () {
+      var isWhatsApp = link.href.indexOf('https://wa.me/') === 0;
+      var section = link.closest('section[id], footer, header');
+      window.cafAnalytics.track(isWhatsApp ? 'whatsapp_click' : 'phone_click', {
+        contact_method: isWhatsApp ? 'whatsapp' : 'phone',
+        page_section: section ? (section.id || section.tagName.toLowerCase()) : 'floating'
+      });
+    });
+  });
+})();
 </script>
 </body>
 </html>
